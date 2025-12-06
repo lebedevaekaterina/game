@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amongus Jump - Космический режим</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a2a, #1a0033, #000814);
+            font-family: 'Arial', sans-serif;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 20px;
+        }
+        
+        .game-wrapper {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            max-width: 900px;
+            width: 100%;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #4f46e5;
+            flex-shrink: 0;
+        }
+        
+        canvas {
+            display: block;
+            background: #000814;
+        }
+        
+        #stats-panel {
+            background: rgba(15, 23, 42, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 200px;
+            border: 1px solid #4f46e5;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        .stat-group {
+            margin-bottom: 20px;
+        }
+        
+        .stat-group h3 {
+            color: #60a5fa;
+            margin-bottom: 10px;
+            font-size: 18px;
+            text-align: center;
+            border-bottom: 1px solid #4f46e5;
+            padding-bottom: 5px;
+        }
+        
+        .stat {
+            margin: 8px 0;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            color: #e2e8f0;
+        }
+        
+        .stat-value {
+            color: #fbbf24;
+            font-weight: bold;
+        }
+        
+        #game-over, #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        #start-screen {
+            display: flex;
+        }
+        
+        #game-over {
+            display: none;
+        }
+        
+        h1 {
+            color: #60a5fa;
+            font-size: 32px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(96, 165, 250, 0.7);
+        }
+        
+        h2 {
+            color: #f87171;
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+        
+        .stats {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            width: 80%;
+            border: 1px solid #475569;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        button {
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        }
+        
+        #motivation {
+            font-style: italic;
+            color: #94a3b8;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #cbd5e1;
+            line-height: 1.5;
+            background: rgba(30, 41, 59, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .key {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 0 2px;
+            border: 1px solid #3b82f6;
+        }
+        
+        .new-record {
+            color: #fbbf24;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+        
+        .restart-hint {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #94a3b8;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div id="game-container">
+            <canvas id="gameCanvas" width="400" height="600"></canvas>
+            
+            <div id="start-screen">
+                <h1>🚀 AMONGUS JUMP</h1>
+                <div class="instructions">
+                    <p>⭐ КОСМИЧЕСКОЕ ПРИКЛЮЧЕНИЕ ⭐</p>
+                    <p>Прыгай по астероидам и платформам!</p>
+                    <br>
+                    <p><span class="key">ПРОБЕЛ</span> (на экране проигрыша) - перезапуск</p>
+                    <br>
+                    <p>Собирай кристаллы 💎</p>
+                    <p>Избегай врагов 👾</p>
+                </div>
+                <button id="start-btn">🚀 СТАРТ</button>
+            </div>
+            
+            <div id="game-over">
+                <h2>МИССИЯ ПРОВАЛЕНА</h2>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span>🏔️ Макс. высота:</span>
+                        <span id="final-height">0м</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>💎 Кристаллов:</span>
+                        <span id="final-coins">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>🎯 Рекорд:</span>
+                        <span id="best-height">0м</span>
+                    </div>
+                </div>
+                <div id="motivation">Попробуй ещё раз!</div>
+                <button id="restart-btn">🔄 НОВАЯ МИССИЯ</button>
+                <div class="restart-hint">Или нажми <span class="key">ПРОБЕЛ</span> для перезапуска</div>
+            </div>
+        </div>
+        
+        <div id="stats-panel">
+            <div class="stat-group">
+                <h3>📊 СТАТИСТИКА</h3>
+                <div class="stat">
+                    <span>Высота:</span>
+                    <span id="height" class="stat-value">0м</span>
+                </div>
+                <div class="stat">
+                    <span>Кристаллы:</span>
+                    <span id="coins" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span>Рекорд:</span>
+                    <span id="record" class="stat-value">0м</span>
+                </div>
+            </div>
+            
+            <div class="stat-group">
+                <h3>🎮 УПРАВЛЕНИЕ</h3>
+                <div class="instructions" style="background: none; padding: 10px 0;">
+                    <p><span class="key">←</span> <span class="key">→</span> - Движение</p>
+                    <br>
+                    <p><span class="key">ПРОБЕЛ</span> - Двойной прыжок</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // КОНФИГУРАЦИЯ ИГРЫ
+        // ============================================
+        const CONFIG = {
+            GRAVITY: 0.25,
+            JUMP_FORCE: -12,
+            PLAYER_SPEED: 6,
+            PLATFORM_WIDTH_MIN: 60,
+            PLATFORM_WIDTH_MAX: 100,
+            PLATFORM_HEIGHT: 14,
+            INITIAL_PLATFORM_SPACING: 100,
+            MIN_PLATFORM_SPACING: 40,
+            SCROLL_THRESHOLD: 150,
+            COIN_SPAWN_CHANCE: 0.4,
+            ENEMY_SPAWN_CHANCE: 0.14,
+            VIEWPORT_BUFFER: 5000,
+            DIFFICULTY_INCREASE_HEIGHT: 800,
+            BOUNCE_PLATFORM_CHANCE: 0.15,
+            ENEMY_TYPES: ['asteroid', 'ufo', 'alien']
+        };
+
+        // ============================================
+        // ОСНОВНЫЕ ПЕРЕМЕННЫЕ
+        // ============================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let game = null;
+        let animationId = null;
+
+        // ============================================
+        // КЛАСС ПЛАТФОРМЫ
+        // ============================================
+        class Platform {
+            constructor(x, y, width, type = 'normal') {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = CONFIG.PLATFORM_HEIGHT;
+                this.type = type;
+                this.color = this.getColor();
+                this.used = false;
+                this.alpha = 1;
+                this.moveDirection = Math.random() > 0.5 ? 1 : -1;
+                this.moveSpeed = 0.5;
+                this.originalX = x;
+                this.moveRange = 50;
+                this.bounceForce = this.type === 'bounce' ? -15 : CONFIG.JUMP_FORCE;
+                this.glowIntensity = 0;
+            }
+
+            getColor() {
+                switch(this.type) {
+                    case 'moving': return '#60a5fa';
+                    case 'disappearing': return '#f87171';
+                    case 'spring': return '#fbbf24';
+                    case 'bounce': return '#3b82f6';
+                    case 'ice': return '#a5f3fc';
+                    case 'energy': return '#10b981';
+                    default: return '#475569';
+                }
+            }
+
+            update(difficulty) {
+                if (this.type === 'moving') {
+                    this.x += this.moveSpeed * this.moveDirection;
+                    if (Math.abs(this.x - this.originalX) > this.moveRange) {
+                        this.moveDirection *= -1;
+                    }
+                }
+                
+                if (this.type === 'disappearing' && this.used) {
+                    this.alpha *= 0.95;
+                }
+                
+                if (this.type === 'bounce') {
+                    this.glowIntensity = 0.5 + Math.sin(Date.now() * 0.005) * 0.5;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                
+                if (this.type === 'disappearing' && this.used) {
+                    ctx.globalAlpha = this.alpha;
+                }
+                
+                // Свечение для отскакивающих платформ
+                if (this.type === 'bounce' && this.glowIntensity > 0) {
+                    ctx.shadowColor = '#3b82f6';
+                    ctx.shadowBlur = 20 * this.glowIntensity;
+                }
+                
+                // Основная платформа
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Звёздная текстура
+                if (this.type !== 'energy') {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                    for (let i = 0; i < 5; i++) {
+                        const starX = this.x + 10 + i * (this.width - 20) / 4;
+                        const starY = this.y + this.height/2;
+                        ctx.beginPath();
+                        ctx.arc(starX, starY, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                
+                // Энергетическая платформа
+                if (this.type === 'energy') {
+                    ctx.fillStyle = 'rgba(16, 185, 129, 0.5)';
+                    ctx.fillRect(this.x + 2, this.y + 2, this.width - 4, this.height - 4);
+                    ctx.shadowColor = '#10b981';
+                    ctx.shadowBlur = 15;
+                    ctx.fillRect(this.x + 5, this.y + 5, this.width - 10, this.height - 10);
+                    ctx.shadowBlur = 0;
+                }
+                
+                // Особые эффекты
+                if (this.type === 'spring') {
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillRect(this.x + this.width/2 - 15, this.y - 6, 30, 6);
+                }
+                
+                if (this.type === 'bounce') {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.fillRect(this.x + this.width/2 - 10, this.y - 8, 20, 8);
+                }
+                
+                if (this.type === 'disappearing' && !this.used) {
+                    const blink = Math.sin(Date.now() * 0.01) > 0;
+                    ctx.fillStyle = blink ? 'rgba(255, 255, 255, 0.4)' : 'rgba(248, 113, 113, 0.3)';
+                    ctx.fillRect(this.x + 2, this.y + 2, this.width - 4, this.height - 4);
+                }
+                
+                ctx.restore();
+            }
+
+            getJumpForce() {
+                switch(this.type) {
+                    case 'spring': return CONFIG.JUMP_FORCE * 1.8;
+                    case 'bounce': return this.bounceForce;
+                    case 'energy': return CONFIG.JUMP_FORCE * 1.3;
+                    case 'ice': return CONFIG.JUMP_FORCE * 1.1;
+                    default: return CONFIG.JUMP_FORCE;
+                }
+            }
+        }
+
+        // ============================================
+        // КЛАСС ИГРОКА 
+        // ============================================
+        class Player {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = canvas.width / 2 - 20;
+                this.y = canvas.height - 150;
+                this.width = 40;
+                this.height = 50;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.onGround = false;
+                this.color = '#FF5555';
+                this.canDoubleJump = true;
+                this.trail = [];
+                this.rotation = 0;
+                this.scale = 1;
+                this.invincible = false;
+                this.invincibleTimer = 0;
+                this.walkCycle = 0;
+            }
+
+            update() {
+                this.velocityY += CONFIG.GRAVITY;
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                
+                // Эффект невесомости на краях
+                if (this.x < -this.width) {
+                    this.x = canvas.width;
+                } else if (this.x > canvas.width) {
+                    this.x = -this.width;
+                }
+                
+                // Шлейф с частицами звёздной пыли
+                this.trail.unshift({ x: this.x + this.width/2, y: this.y + this.height/2 });
+                if (this.trail.length > 8) this.trail.pop();
+                
+                if (this.invincible) {
+                    this.invincibleTimer--;
+                    if (this.invincibleTimer <= 0) {
+                        this.invincible = false;
+                    }
+                }
+                
+                // Анимация ходьбы
+                if (Math.abs(this.velocityX) > 0.5) {
+                    this.walkCycle += 0.2;
+                }
+                
+                this.rotation = this.velocityX * 0.04;
+                this.scale = 1 + Math.sin(Date.now() * 0.01) * 0.03;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                ctx.rotate(this.rotation);
+                ctx.scale(this.scale, this.scale);
+                
+                // Шлейф из звёздной пыли
+                for (let i = 0; i < this.trail.length; i++) {
+                    const alpha = i / this.trail.length * 0.4;
+                    const size = 3 * (i / this.trail.length);
+                    
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = '#FF5555';
+                    ctx.beginPath();
+                    ctx.arc(
+                        this.trail[i].x - this.x - this.width/2,
+                        this.trail[i].y - this.y - this.height/2,
+                        size, 0, Math.PI * 2
+                    );
+                    ctx.fill();
+                    ctx.restore();
+                }
+                
+                // Тело астронавта (
+                ctx.fillStyle = this.color;
+                
+                // Основное тело 
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.width/2, this.height/2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Спинка (выпуклость)
+                ctx.fillStyle = this.darkenColor(this.color, 30);
+                ctx.beginPath();
+                ctx.ellipse(-this.width/6, 0, this.width/4, this.height/2.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Рюкзак
+                ctx.fillStyle = '#333333';
+                ctx.beginPath();
+                ctx.ellipse(-this.width/3, this.height/6, this.width/6, this.height/4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Шлем 
+                ctx.fillStyle = 'rgba(200, 230, 255, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(0, -this.height/4, this.width/2.5, this.height/3.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Ободок шлема
+                ctx.strokeStyle = '#AAAAAA';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(0, -this.height/4, this.width/2.5, this.height/3.5, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Ноги 
+                const legOffset = Math.sin(this.walkCycle) * 5;
+                ctx.fillStyle = this.color;
+                
+                // Левая нога
+                ctx.beginPath();
+                ctx.roundRect(-this.width/4 + 2, this.height/3, this.width/6, this.height/3, 4);
+                ctx.fill();
+                
+                // Правая нога
+                ctx.beginPath();
+                ctx.roundRect(this.width/4 - 2 - this.width/6, this.height/3, this.width/6, this.height/3, 4);
+                ctx.fill();
+                
+                // Щит (если есть неуязвимость)
+                if (this.invincible) {
+                    ctx.strokeStyle = '#FFAA00';
+                    ctx.lineWidth = 3;
+                    ctx.globalAlpha = 0.4 + Math.sin(Date.now() * 0.05) * 0.3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.width/2 + 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1.0;
+                }
+                
+                ctx.restore();
+            }
+
+            darkenColor(color, percent) {
+                let r = parseInt(color.slice(1, 3), 16);
+                let g = parseInt(color.slice(3, 5), 16);
+                let b = parseInt(color.slice(5, 7), 16);
+                
+                r = Math.floor(r * (100 - percent) / 100);
+                g = Math.floor(g * (100 - percent) / 100);
+                b = Math.floor(b * (100 - percent) / 100);
+                
+                return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+            }
+
+            jump(force = CONFIG.JUMP_FORCE) {
+                this.velocityY = force;
+                this.onGround = false;
+                this.canDoubleJump = true;
+            }
+
+            takeDamage() {
+                if (!this.invincible) {
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        // ============================================
+        // КЛАСС ИГРЫ
+        // ============================================
+        class Game {
+            constructor() {
+                this.running = false;
+                this.player = new Player();
+                this.platforms = [];
+                this.coins = [];
+                this.enemies = [];
+                this.particles = [];
+                this.height = 0;
+                this.coinsCollected = 0;
+                this.bestHeight = parseInt(localStorage.getItem('spaceBestHeight')) || 0;
+                this.difficulty = 1;
+                this.platformSpacing = CONFIG.INITIAL_PLATFORM_SPACING;
+                this.keys = {};
+                this.spacePressed = false;
+                this.gameOverScreenVisible = false;
+                this.startScreenVisible = true;
+                
+                this.init();
+            }
+
+            init() {
+                this.reset();
+                this.setupEventListeners();
+            }
+
+            reset() {
+                this.running = true;
+                this.player.reset();
+                this.platforms = [];
+                this.coins = [];
+                this.enemies = [];
+                this.particles = [];
+                this.height = 0;
+                this.coinsCollected = 0;
+                this.difficulty = 1;
+                this.platformSpacing = CONFIG.INITIAL_PLATFORM_SPACING;
+                this.gameOverScreenVisible = false;
+                this.startScreenVisible = false;
+                
+                const startPlatformX = canvas.width / 2 - 50;
+                const startPlatformY = canvas.height - 100;
+                this.platforms.push(new Platform(startPlatformX, startPlatformY, 100, 'normal'));
+                
+                this.generateInitialPlatforms();
+                this.updateUI();
+            }
+
+            setupEventListeners() {
+                window.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    this.keys[e.key.toLowerCase()] = true;
+                    
+                    // Перезапуск игры по пробелу на экране окончания
+                    if (e.key === ' ' && this.gameOverScreenVisible) {
+                        this.restartFromSpace();
+                        e.preventDefault();
+                    }
+                    
+                    // Старт игры по пробелу на стартовом экране
+                    if (e.key === ' ' && this.startScreenVisible) {
+                        this.startFromSpace();
+                        e.preventDefault();
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                    this.keys[e.key.toLowerCase()] = false;
+                });
+            }
+            
+            restartFromSpace() {
+                document.getElementById('game-over').style.display = 'none';
+                this.reset();
+                gameLoop();
+            }
+            
+            startFromSpace() {
+                document.getElementById('start-screen').style.display = 'none';
+                this.reset();
+                gameLoop();
+            }
+
+            generateInitialPlatforms() {
+                let currentY = canvas.height - 100 - this.platformSpacing;
+                
+                for (let i = 0; i < 1000; i++) {
+                    const width = this.getRandomPlatformWidth();
+                    const x = Math.random() * (canvas.width - width);
+                    const type = this.getRandomPlatformType();
+                    
+                    this.platforms.push(new Platform(x, currentY, width, type));
+                    
+                    // Кристаллы 
+                    if (Math.random() < CONFIG.COIN_SPAWN_CHANCE) {
+                        this.coins.push({
+                            x: x + width/2 - 8,
+                            y: currentY - 30,
+                            collected: false,
+                            rotation: 0,
+                            size: 16,
+                            pulse: 0
+                        });
+                    }
+                    
+                    // Враги на платформах 
+                    if (Math.random() < CONFIG.ENEMY_SPAWN_CHANCE) {
+                        const enemyType = CONFIG.ENEMY_TYPES[Math.floor(Math.random() * CONFIG.ENEMY_TYPES.length)];
+                        this.enemies.push({
+                            x: x + width/2 - 15,
+                            y: currentY - 40,
+                            width: 30,
+                            height: 30,
+                            hitboxWidth: 20,   
+                            hitboxHeight: 20,  
+                            type: enemyType,
+                            direction: Math.random() > 0.5 ? 1 : -1,
+                            speed: 1 + this.difficulty * 0.2,
+                            originalX: x + width/2 - 15,
+                            angle: 0
+                        });
+                    }
+                    
+                    currentY -= this.platformSpacing;
+                    this.platformSpacing = Math.max(
+                        CONFIG.MIN_PLATFORM_SPACING,
+                        CONFIG.INITIAL_PLATFORM_SPACING - i * 0.3
+                    );
+                }
+            }
+
+            getRandomPlatformWidth() {
+                const minWidth = CONFIG.PLATFORM_WIDTH_MIN;
+                const maxWidth = CONFIG.PLATFORM_WIDTH_MAX;
+                const widthReduction = Math.floor(this.difficulty * 2);
+                return Math.max(minWidth, maxWidth - widthReduction + Math.random() * 15 - 7.5);
+            }
+
+            getRandomPlatformType() {
+                if (Math.random() < CONFIG.BOUNCE_PLATFORM_CHANCE) {
+                    return 'bounce';
+                }
+                
+                const types = ['normal', 'moving', 'disappearing', 'spring', 'energy', 'ice'];
+                const weights = [0.4, 0.15, 0.1, 0.1, 0.15, 0.1];
+                
+                if (this.difficulty > 2) {
+                    weights[0] = 0.25;
+                    weights[1] = 0.2;
+                    weights[2] = 0.15;
+                    weights[4] = 0.2;
+                }
+                
+                const rand = Math.random();
+                let sum = 0;
+                for (let i = 0; i < weights.length; i++) {
+                    sum += weights[i];
+                    if (rand < sum) {
+                        return types[i];
+                    }
+                }
+                return 'normal';
+            }
+
+            handleInput() {
+                if (this.keys['ArrowLeft'] || this.keys['a']) {
+                    this.player.velocityX = -CONFIG.PLAYER_SPEED;
+                } else if (this.keys['ArrowRight'] || this.keys['d']) {
+                    this.player.velocityX = CONFIG.PLAYER_SPEED;
+                } else {
+                    this.player.velocityX *= 0.85;
+                }
+
+                if (this.keys[' '] && !this.spacePressed && this.player.canDoubleJump && !this.player.onGround) {
+                    this.spacePressed = true;
+                    this.player.jump(CONFIG.JUMP_FORCE * 1.3);
+                    this.player.canDoubleJump = false;
+                    this.createParticles(this.player.x + this.player.width/2, this.player.y + this.player.height, '#FF5555', 15);
+                }
+
+                if (!this.keys[' ']) {
+                    this.spacePressed = false;
+                }
+            }
+
+            update() {
+                if (!this.running) return;
+
+                this.handleInput();
+                this.player.update();
+                
+                if (this.player.y < CONFIG.SCROLL_THRESHOLD) {
+                    const scroll = CONFIG.SCROLL_THRESHOLD - this.player.y;
+                    this.player.y = CONFIG.SCROLL_THRESHOLD;
+                    this.height += scroll;
+                    
+                    this.platforms.forEach(p => p.y += scroll);
+                    this.coins.forEach(c => c.y += scroll);
+                    this.enemies.forEach(e => e.y += scroll);
+                    this.particles.forEach(p => p.y += scroll);
+                    
+                    if (Math.floor(this.height) % CONFIG.DIFFICULTY_INCREASE_HEIGHT === 0) {
+                        this.difficulty++;
+                        this.updateDifficulty();
+                    }
+                }
+                
+                this.generatePlatforms();
+                this.checkCollisions();
+                this.updateObjects();
+                
+                if (this.player.y > canvas.height + 100) {
+                    this.gameOver();
+                }
+                
+                this.updateUI();
+            }
+
+            updateObjects() {
+                this.platforms.forEach(p => p.update(this.difficulty));
+                
+                // Анимация кристаллов 
+                this.coins.forEach(coin => {
+                    coin.rotation += 0.05;
+                    coin.pulse = Math.sin(Date.now() * 0.002) * 0.2 + 1;
+                });
+                
+                // Обновление врагов
+                this.enemies.forEach(enemy => {
+                    enemy.angle += 0.05;
+                    
+                    if (enemy.type === 'asteroid' || enemy.type === 'ufo') {
+                        enemy.x += Math.sin(enemy.angle) * enemy.speed;
+                    } else if (enemy.type === 'alien') {
+                        enemy.x += enemy.direction * enemy.speed;
+                        if (Math.abs(enemy.x - enemy.originalX) > 50) {
+                            enemy.direction *= -1;
+                        }
+                    }
+                });
+                
+                // Обновление частиц
+                this.particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.08;
+                    p.life--;
+                    p.size *= 0.92;
+                });
+                
+                const removeY = this.height + canvas.height + CONFIG.VIEWPORT_BUFFER;
+                const maxPlatforms = 1000;
+                if (this.platforms.length > maxPlatforms) {
+                    this.platforms = this.platforms.slice(this.platforms.length - maxPlatforms);
+                }
+                
+                this.platforms = this.platforms.filter(p => p.y < removeY && p.alpha > 0.1);
+                this.coins = this.coins.filter(c => c.y < removeY && !c.collected);
+                this.enemies = this.enemies.filter(e => e.y < removeY);
+                this.particles = this.particles.filter(p => p.life > 0 && p.y < removeY);
+            }
+
+            generatePlatforms() {
+                let lowestPlatformY = canvas.height * 2;
+                if (this.platforms.length > 0) {
+                    lowestPlatformY = Math.min(...this.platforms.map(p => p.y));
+                }
+                
+                while (lowestPlatformY > this.height - canvas.height + CONFIG.VIEWPORT_BUFFER) {
+                    const width = this.getRandomPlatformWidth();
+                    const x = Math.random() * (canvas.width - width);
+                    const y = lowestPlatformY - this.platformSpacing;
+                    const type = this.getRandomPlatformType();
+                    
+                    this.platforms.push(new Platform(x, y, width, type));
+                    
+                    // Кристаллы
+                    if (Math.random() < CONFIG.COIN_SPAWN_CHANCE) {
+                        this.coins.push({
+                            x: x + width/2 - 8,
+                            y: y - 30,
+                            collected: false,
+                            rotation: 0,
+                            size: 16,
+                            pulse: 0
+                        });
+                    }
+                    
+                    // Враги 
+                    if (Math.random() < (0.05 + this.difficulty * 0.01)) {
+                        const enemyType = CONFIG.ENEMY_TYPES[Math.floor(Math.random() * CONFIG.ENEMY_TYPES.length)];
+                        this.enemies.push({
+                            x: x + width/2 - 15,
+                            y: y - 40,
+                            width: 30,
+                            height: 30,
+                            hitboxWidth: 20,   
+                            hitboxHeight: 20, 
+                            type: enemyType,
+                            direction: Math.random() > 0.5 ? 1 : -1,
+                            speed: 1 + this.difficulty * 0.3,
+                            originalX: x + width/2 - 15,
+                            angle: 0
+                        });
+                    }
+                    
+                    lowestPlatformY = y;
+                }
+            }
+
+            checkCollisions() {
+                let landed = false;
+                
+                for (const platform of this.platforms) {
+                    if (platform.alpha < 0.5) continue;
+                    
+                    if (this.player.velocityY >= 0 &&
+                        this.player.x < platform.x + platform.width &&
+                        this.player.x + this.player.width > platform.x &&
+                        this.player.y + this.player.height <= platform.y + 10 &&
+                        this.player.y + this.player.height + this.player.velocityY >= platform.y) {
+                        
+                        landed = true;
+                        this.player.onGround = true;
+                        this.player.jump(platform.getJumpForce());
+                        
+                        if (platform.type === 'disappearing') {
+                            platform.used = true;
+                        }
+                        
+                        this.createParticles(platform.x + platform.width/2, platform.y, platform.color, 8);
+                        break;
+                    }
+                }
+                
+                if (!landed && this.player.y > 0) {
+                    this.player.onGround = false;
+                }
+                
+                // Кристаллы
+                for (let i = this.coins.length - 1; i >= 0; i--) {
+                    const coin = this.coins[i];
+                    
+                    if (!coin.collected &&
+                        this.player.x < coin.x + coin.size &&
+                        this.player.x + this.player.width > coin.x &&
+                        this.player.y < coin.y + coin.size &&
+                        this.player.y + this.player.height > coin.y) {
+                        
+                        coin.collected = true;
+                        this.coinsCollected++;
+                        this.createParticles(coin.x + coin.size/2, coin.y + coin.size/2, '#fbbf24', 12);
+                    }
+                }
+                
+                // Враги 
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const enemy = this.enemies[i];
+                    
+                    const enemyCenterX = enemy.x + enemy.width/2;
+                    const enemyCenterY = enemy.y + enemy.height/2;
+                    const hitboxX = enemyCenterX - enemy.hitboxWidth/2;
+                    const hitboxY = enemyCenterY - enemy.hitboxHeight/2;
+                    
+                    if (this.player.x < hitboxX + enemy.hitboxWidth &&
+                        this.player.x + this.player.width > hitboxX &&
+                        this.player.y < hitboxY + enemy.hitboxHeight &&
+                        this.player.y + this.player.height > hitboxY) {
+                        
+                        // Проверяем, прыгнул ли игрок на врага сверху
+                        if (this.player.velocityY > 0 && 
+                            this.player.y + this.player.height - hitboxY < 15) {
+                            // Игрок прыгнул на врага сверху - уничтожаем врага
+                            this.enemies.splice(i, 1);
+                            this.createParticles(enemyCenterX, enemyCenterY, '#ef4444', 15);
+                            // Отскок от врага
+                            this.player.jump(CONFIG.JUMP_FORCE * 0.8);
+                        } else if (this.player.takeDamage()) {
+                            // Игрок коснулся врага снизу или сбоку - получает урон
+                            this.gameOver();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            createParticles(x, y, color, count) {
+                for (let i = 0; i < count; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: (Math.random() - 0.5) * 6 - 3,
+                        size: Math.random() * 4 + 2,
+                        color: color,
+                        life: 25
+                    });
+                }
+            }
+
+            updateDifficulty() {
+                this.platformSpacing = Math.max(
+                    CONFIG.MIN_PLATFORM_SPACING,
+                    CONFIG.INITIAL_PLATFORM_SPACING - (this.difficulty - 1) * 2
+                );
+            }
+
+            updateUI() {
+                document.getElementById('height').textContent = Math.floor(this.height);
+                document.getElementById('coins').textContent = this.coinsCollected;
+                document.getElementById('record').textContent = this.bestHeight;
+            }
+
+            gameOver() {
+                this.running = false;
+                this.gameOverScreenVisible = true;
+                
+                if (this.height > this.bestHeight) {
+                    this.bestHeight = Math.floor(this.height);
+                    localStorage.setItem('spaceBestHeight', this.bestHeight);
+                }
+                
+                document.getElementById('final-height').textContent = Math.floor(this.height) + 'м';
+                document.getElementById('final-coins').textContent = this.coinsCollected;
+                document.getElementById('best-height').textContent = this.bestHeight + 'м';
+                
+                const motivations = [
+                    "Космос не прощает ошибок!",
+                    "Попробуй снова!",
+                    "Следующая миссия будет успешной!",
+                    "Тренируйся и возвращайся!",
+                    "Вселенная ждёт!"
+                ];
+                document.getElementById('motivation').textContent = 
+                    motivations[Math.floor(Math.random() * motivations.length)];
+                
+                document.getElementById('game-over').style.display = 'flex';
+            }
+
+            draw() {
+                if (!this.running) return;
+                
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                this.drawBackground();
+                this.platforms.forEach(p => p.draw());
+                this.drawCoins();
+                this.drawEnemies();
+                this.drawParticles();
+                this.player.draw();
+            }
+
+            drawBackground() {
+                // Космическое пространство
+                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                gradient.addColorStop(0, '#000814');
+                gradient.addColorStop(0.3, '#0a0a2a');
+                gradient.addColorStop(1, '#1a0033');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Звёзды (параллакс)
+                ctx.fillStyle = 'white';
+                const starOffset = this.height * 0.2;
+                
+                for (let i = 0; i < 100; i++) {
+                    const x = (i * 37) % canvas.width;
+                    const y = ((i * 23) + starOffset) % (canvas.height + 200);
+                    const size = (i % 3) * 0.5 + 0.5;
+                    
+                    ctx.globalAlpha = 0.3 + Math.sin(x + y + Date.now() * 0.0005) * 0.2;
+                    ctx.beginPath();
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1.0;
+                
+                // Туманности
+                ctx.globalAlpha = 0.1;
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.arc(canvas.width * 0.7, canvas.height * 0.3 + this.height * 0.05, 80, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#8b5cf6';
+                ctx.beginPath();
+                ctx.arc(canvas.width * 0.2, canvas.height * 0.6 + this.height * 0.03, 60, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.globalAlpha = 1.0;
+                
+                // Планета
+                ctx.save();
+                ctx.translate(canvas.width * 0.8, canvas.height * 0.8 + this.height * 0.1);
+                ctx.fillStyle = '#1e40af';
+                ctx.beginPath();
+                ctx.arc(0, 0, 40, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#1d4ed8';
+                ctx.beginPath();
+                ctx.arc(-15, -10, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            drawCoins() {
+                this.coins.forEach(coin => {
+                    if (coin.collected) return;
+                    
+                    ctx.save();
+                    ctx.translate(coin.x + coin.size/2, coin.y + coin.size/2);
+                    ctx.rotate(coin.rotation);
+                    ctx.scale(coin.pulse, coin.pulse);
+                    
+                    // Космический кристалл
+                    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, coin.size);
+                    gradient.addColorStop(0, '#60a5fa');
+                    gradient.addColorStop(0.5, '#3b82f6');
+                    gradient.addColorStop(1, '#1d4ed8');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    
+                    // Форма кристалла
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (i * Math.PI * 2) / 6;
+                        const radius = i % 2 === 0 ? coin.size/2 : coin.size/4;
+                        const x = Math.cos(angle) * radius;
+                        const y = Math.sin(angle) * radius;
+                        
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Свечение
+                    ctx.shadowColor = '#60a5fa';
+                    ctx.shadowBlur = 15;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    
+                    // Блеск
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                    ctx.beginPath();
+                    ctx.arc(-coin.size/4, -coin.size/4, coin.size/8, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.restore();
+                });
+            }
+
+            drawEnemies() {
+                this.enemies.forEach(enemy => {
+                    ctx.save();
+                    ctx.translate(enemy.x + enemy.width/2, enemy.y + enemy.height/2);
+                    
+                    if (enemy.type === 'asteroid') {
+                        // Астероид
+                        ctx.rotate(enemy.angle);
+                        ctx.fillStyle = '#6b7280';
+                        ctx.beginPath();
+                        for (let i = 0; i < 8; i++) {
+                            const angle = (i * Math.PI * 2) / 8;
+                            const radius = enemy.width/2 + Math.sin(i * 1.5) * 3;
+                            const x = Math.cos(angle) * radius;
+                            const y = Math.sin(angle) * radius;
+                            
+                            if (i === 0) ctx.moveTo(x, y);
+                            else ctx.lineTo(x, y);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        // Кратеры
+                        ctx.fillStyle = '#4b5563';
+                        ctx.beginPath();
+                        ctx.arc(-5, -3, 4, 0, Math.PI * 2);
+                        ctx.arc(6, 4, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                    } else if (enemy.type === 'ufo') {
+                        // НЛО
+                        ctx.fillStyle = '#8b5cf6';
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, enemy.width/2, enemy.height/3, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.fillStyle = '#7c3aed';
+                        ctx.beginPath();
+                        ctx.arc(0, -5, enemy.width/3, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Огоньки
+                        ctx.fillStyle = '#10b981';
+                        for (let i = 0; i < 3; i++) {
+                            ctx.beginPath();
+                            ctx.arc(-8 + i * 8, 8, 2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        
+                    } else if (enemy.type === 'alien') {
+                        // Инопланетянин
+                        ctx.fillStyle = '#10b981';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, enemy.width/2, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Глаза
+                        ctx.fillStyle = 'white';
+                        ctx.beginPath();
+                        ctx.arc(-6, -4, 3, 0, Math.PI * 2);
+                        ctx.arc(6, -4, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.fillStyle = 'black';
+                        ctx.beginPath();
+                        ctx.arc(-6, -4, 1.5, 0, Math.PI * 2);
+                        ctx.arc(6, -4, 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Рот
+                        ctx.strokeStyle = '#065f46';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(0, 5, 5, 0.2, Math.PI - 0.2);
+                        ctx.stroke();
+                    }
+                    
+                    ctx.restore();
+                });
+            }
+
+            drawParticles() {
+                this.particles.forEach(p => {
+                    ctx.globalAlpha = p.life / 25;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        // ============================================
+        // ИНИЦИАЛИЗАЦИЯ И ЗАПУСК
+        // ============================================
+        function init() {
+            game = new Game();
+            
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            document.getElementById('restart-btn').addEventListener('click', restartGame);
+            
+            document.getElementById('record').textContent = game.bestHeight;
+            document.getElementById('start-screen').style.display = 'flex';
+            
+            // Глобальный обработчик пробела для перезапуска
+            window.addEventListener('keydown', (e) => {
+                if (e.key === ' ') {
+                    const gameOverScreen = document.getElementById('game-over');
+                    const startScreen = document.getElementById('start-screen');
+                    
+                    if (gameOverScreen.style.display === 'flex') {
+                        restartGame();
+                        e.preventDefault();
+                    } else if (startScreen.style.display === 'flex') {
+                        startGame();
+                        e.preventDefault();
+                    }
+                }
+            });
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            game.startScreenVisible = false;
+            game.reset();
+            gameLoop();
+        }
+
+        function restartGame() {
+            document.getElementById('game-over').style.display = 'none';
+            game.gameOverScreenVisible = false;
+            game.reset();
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!game || !game.running) return;
+            
+            game.update();
+            game.draw();
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
